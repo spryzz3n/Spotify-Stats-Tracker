@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Spotify stats</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/artists.css">
+<link rel="stylesheet" href="/css/scenes.css">
+<link rel="stylesheet" href="/css/music.css">
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<aside class="rail" id="rail" aria-label="Now playing">
+  <div class="player" id="player">
+    <canvas id="visualizer" aria-hidden="true"></canvas>
+    <div class="player-art" id="now-art"></div>
+  </div>
+  <button class="expand" id="expand" aria-expanded="false" aria-label="Full screen player" title="Full screen player">
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="open" d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/><path class="close" d="M4 4l12 12M16 4L4 16"/></svg>
+  </button>
+  <div class="rail-now">
+    <p class="status"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="now-state" role="status">Connecting</span></p>
+    <h1 id="now-title">&nbsp;</h1>
+    <p id="now-by"></p>
+    <div class="progress" id="now-progress" hidden>
+      <div class="progress-track"><i id="now-fill"></i></div>
+      <div class="progress-times"><span id="now-pos"></span><span id="now-dur"></span></div>
+    </div>
+  </div>
+  <div class="rail-recent" id="recent-box" hidden>
+    <h2>Just played</h2>
+    <ol class="songs" id="recent"></ol>
+  </div>
+</aside>
+
+<main id="main">
+  <nav class="bar" aria-label="Time range">
+    <div class="ranges" id="ranges"></div>
+    <p id="dates"></p>
+    <button class="logout" id="logout" aria-label="Log out" title="Log out" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4v14h4M8 10h9M13 6l4 4-4 4"/></svg><span>Log out</span></button>
+  </nav>
+
+  <section class="message" id="message" hidden><h2></h2><p></p></section>
+
+  <div id="stats" hidden>
+    <section class="overview">
+      <div>
+        <div class="disc" id="disc">
+          <canvas id="record" role="img" aria-label="Your listening drawn as a record. Each groove is a day, each position around it a time of day."></canvas>
+          <div class="sheen"></div>
+          <div class="needle" id="needle"></div>
+          <div class="disc-label"><strong id="total"></strong><span id="total-unit"></span></div>
+        </div>
+        <p class="note" id="record-note"></p>
+      </div>
+      <div>
+        <dl class="figures" id="figures"></dl>
+        <p class="note" id="change"></p>
+      </div>
+    </section>
+
+    <section class="scene">
+      <header><h2>Listening time</h2><p id="timeline-note"></p></header>
+      <div id="skyline"></div>
+      <div class="period" id="period" role="region" aria-label="Details for the chosen building" hidden></div>
+      <div id="timeline-table"></div>
+    </section>
+
+    <section class="stage" id="stage" data-needs="music">
+      <div class="lights" aria-hidden="true"></div>
+      <header><h2>Top artists</h2><p>Ranked by listening time</p></header>
+      <ol class="deck closed" id="deck" aria-label="Your top artists. Pick one for its details."></ol>
+      <div class="spot">
+        <div class="spot-minutes" id="spot-minutes"></div>
+        <h3 id="spot-name"></h3>
+        <p id="spot-share"></p>
+      </div>
+      <div class="wave" id="wave"></div>
+      <div class="wave-ends" id="wave-ends"></div>
+      <div id="wave-table"></div>
+      <div class="hits" id="hits"></div>
+      <dl class="strip" id="strip"></dl>
+    </section>
+
+    <section class="scene" data-needs="music">
+      <header><h2>Top songs</h2><p>Each title fills up to its share of your number one's plays</p></header>
+      <ol class="type-wall" id="songs"></ol>
+      <div class="song-float" id="song-float" aria-hidden="true"></div>
+    </section>
+
+    <section class="scene" data-needs="more">
+      <header><h2>More artists</h2><p>Bigger means more listening time.<span class="with-mouse"> Grab one and throw it.</span></p></header>
+      <ul id="bubbles"></ul>
+    </section>
+
+    <section class="scene" data-needs="albums">
+      <header><h2>Top albums</h2></header>
+      <ol class="shelf" id="albums"></ol>
+      <div class="album-text"><h3 id="album-name"></h3><strong id="album-plays"></strong><p id="album-by"></p><p>plays</p></div>
+    </section>
+
+    <section class="scene" data-needs="race">
+      <header><h2>The race for number one</h2><p id="race-note"></p></header>
+      <div class="race-names" id="race-names" role="group" aria-label="Highlight an artist"></div>
+      <div id="race"></div>
+      <div class="race-controls"><button id="race-play">Play</button><input id="race-time" type="range" min="0" max="1" step="0.01" aria-label="Time"></div>
+      <div id="race-table"></div>
+    </section>
+
+    <section class="scene">
+      <header><h2>Your week</h2><p id="week-note"></p></header>
+      <div id="ridges"></div>
+      <div id="week-table"></div>
+    </section>
+
+    <section class="scene">
+      <header><h2>Personal records</h2></header>
+      <ul class="wire" id="records"></ul>
+    </section>
+
+    <section class="scene" data-needs="hot">
+      <header><h2>On repeat</h2><p>Your last 7 days. Every dot in orbit is one play.</p></header>
+      <div id="orbits">
+        <h3>Songs</h3>
+        <ol class="orbit-row" id="hot-songs"></ol>
+        <h3>Artists</h3>
+        <ol class="orbit-row" id="hot-artists"></ol>
+      </div>
+    </section>
+
+    <section class="scene" data-needs="habits">
+      <header><h2>How you listen</h2><p>Skips, shuffle and the devices you play from</p></header>
+      <div class="desk" id="desk"><ul id="knobs"></ul><ul id="faders"></ul></div>
+    </section>
+
+    <footer><p id="foot"></p></footer>
+  </div>
+</main>
+
+<!-- background song -->
+
+<div class="tip" id="tip" hidden></div>
+</body>
+</html>

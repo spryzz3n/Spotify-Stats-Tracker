@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+# never commit keys, logins or listening data
+.env*
+*.pem
+token.json*
+token.lock
+settings.json*
+art.json*
+*.db
+*.db-*
+*.csv
+*.zip
+*.mp3
+*.m4a
+*.ogg
+Streaming_History_*
+endsong_*
+my_spotify_data*
+Spotify Extended Streaming History/

@@ -1,0 +1,23 @@
+# deploy/install.sh fills in the @...@ parts and puts this in /etc/systemd/system.
+[Unit]
+Description=Spotify Stats website and tracker
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@FOLDER@
+Environment=SPOTIFY_TRACKER_DIR=@DATA@
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Only this machine can reach port 8080; Caddy puts HTTPS in front of it.
+ExecStart=/usr/bin/python3 app.py start --require-password --no-browser
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@DATA@
+
+[Install]
+WantedBy=multi-user.target

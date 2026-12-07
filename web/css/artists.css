@@ -1,0 +1,94 @@
+/* The top five artists: a 3D deck on a stage lit by the chosen cover.
+   --tone is that artist's colour, set by artists.js. */
+
+@property --tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f4f4;
+}
+
+.stage {
+  position: relative; isolation: isolate; overflow: hidden; container-type: inline-size;
+  margin: 0 calc(var(--gutter) * -1); padding: 44px var(--gutter) 60px;
+  transition: --tone 1s ease;
+}
+.stage > header { margin-bottom: 0; }
+
+/* stage light in the artist's colour: a wide glow and two beams from above */
+.lights {
+  position: absolute; inset: 0 0 auto; height: 1000px; z-index: -1; pointer-events: none; opacity: .5;
+  background:
+    conic-gradient(from 152deg at 22% -12%, transparent, var(--tone) 9deg, transparent 20deg),
+    conic-gradient(from 188deg at 78% -12%, transparent, var(--tone) 11deg, transparent 20deg),
+    radial-gradient(ellipse 58% 44% at 50% 36%, var(--tone), transparent);
+  mask: linear-gradient(rgb(0 0 0 / .75), #000 30%, transparent 92%);
+  filter: blur(26px);
+}
+
+/* the deck */
+.deck {
+  --w: clamp(224px, 30cqw, 350px);
+  position: relative; height: calc(var(--w) * 1.42 + 92px);
+  perspective: 1300px; transform-style: preserve-3d; user-select: none;
+  pointer-events: none; /* the cards behind sit below the deck's own plane, which would catch their clicks */
+}
+.deck li {
+  position: absolute; left: calc(50% - var(--w) / 2); top: 44px; width: var(--w); height: calc(var(--w) * 1.42);
+  transform: translateX(calc(var(--x) * var(--w))) translateZ(calc(var(--depth) * -150px)) rotateY(calc(var(--turn) * 1deg));
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1);
+}
+.deck.closed li { transform: translateY(60px) translateZ(-300px) rotateZ(calc(var(--turn) * .25deg)); }
+.deck-card {
+  pointer-events: auto; touch-action: pan-y; position: relative; display: block; width: 100%; height: 100%; overflow: hidden; text-align: left;
+  border-radius: 18px; background: #0b0b0b; box-shadow: 0 30px 60px rgb(0 0 0 / .65);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, box-shadow .9s;
+}
+.deck-card:focus-visible { border-radius: 18px; outline-offset: 5px; }
+.deck .on .deck-card { box-shadow: 0 30px 110px -18px var(--tone), 0 30px 60px rgb(0 0 0 / .6); animation: float 6s ease-in-out infinite alternate; }
+@keyframes float { from { translate: 0 5px; } to { translate: 0 -7px; } }
+.deck-card .cover { position: absolute; inset: 0; width: 100%; height: 76%; aspect-ratio: auto; pointer-events: none; }
+.deck-card::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 28%, rgb(0 0 0 / .72) 56%, #0b0b0b 75%); }
+/* a glint that follows the pointer, and shade on the cards behind */
+.deck-card::after { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: #000; opacity: .42; transition: opacity .6s; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
+.deck li:not(.on) .deck-card:hover::after { opacity: .15; }
+.deck .on .deck-card::after { opacity: 1; background: radial-gradient(circle at var(--mx, 25%) var(--my, 0%), rgb(255 255 255 / .34), transparent 46%); }
+.deck-text { position: absolute; inset: auto 0 0; z-index: 2; display: flex; flex-direction: column; padding: 0 8% 8%; }
+.deck-rank { position: absolute; z-index: 2; left: 8%; top: 4%; font-size: calc(var(--w) * .27); font-weight: 700; letter-spacing: -.06em; line-height: 1; text-shadow: 0 4px 30px rgb(0 0 0 / .55); }
+.deck-name { font-size: calc(var(--w) * .076); font-weight: 500; line-height: 1.2; }
+.deck-time { font-size: calc(var(--w) * .142); font-weight: 700; letter-spacing: -.045em; word-spacing: .04em; line-height: 1.12; white-space: nowrap; }
+.deck-song { margin-top: 7%; padding-top: 5%; border-top: 1px solid rgb(255 255 255 / .2); font-size: 14px; font-weight: 500; }
+.deck-text small { font-size: 13px; color: #b9b9b9; }
+
+/* the chosen artist */
+.spot { text-align: center; }
+.spot-minutes { font-size: clamp(76px, 17cqw, 216px); font-weight: 700; letter-spacing: -.05em; line-height: 1; padding-bottom: .08em; color: var(--tone); }
+.spot h3 { font-size: clamp(22px, 3.1cqw, 38px); font-weight: 600; letter-spacing: -.03em; line-height: 1.2; text-wrap: balance; }
+.spot > p { margin-top: 8px; font-size: 16px; }
+
+.wave { margin-top: 44px; }
+.wave svg { display: block; width: 100%; overflow: visible; }
+.wave rect { fill: var(--tone); transform-box: fill-box; transform-origin: center; }
+.wave rect.quiet { opacity: .35; }
+.wave.grow rect { animation: grow .8s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.wave rect.hot { fill: #fff; }
+@keyframes grow { from { transform: scaleY(0); } }
+.wave-ends { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--soft); }
+.wave-ends b { font-weight: 500; color: var(--ink); text-align: center; }
+
+.hits { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px clamp(28px, 4vw, 64px); align-items: center; margin-top: 60px; }
+.hit-one { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 2.4cqw, 30px); align-items: center; }
+.hit-one .cover { border-radius: 8px; box-shadow: 0 20px 70px -20px var(--tone); }
+.hit-one strong { display: block; margin: 6px 0 12px; font-size: clamp(24px, 3cqw, 36px); font-weight: 700; letter-spacing: -.035em; line-height: 1.08; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.hit-one b { font-weight: 500; }
+
+.strip { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 24px 28px; margin-top: 56px; }
+.strip dt { font-size: 13px; color: var(--soft); }
+.strip dd { font-size: clamp(22px, 2.5cqw, 30px); font-weight: 600; letter-spacing: -.035em; word-spacing: .06em; line-height: 1.25; }
+
+@container (max-width: 700px) {
+  .deck { --w: min(64cqw, 300px); }
+  .hits { grid-template-columns: minmax(0, 1fr); margin-top: 44px; }
+  .strip { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 48px; margin-top: 40px; }
+  .wave-ends b { order: -1; flex-basis: 100%; }
+  .wave-ends { flex-wrap: wrap; }
+}

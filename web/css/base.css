@@ -1,0 +1,45 @@
+/* Colours, type and resets. --accent is set by live.js from the current cover
+   and always means "now": progress, needle, this week's bar, this hour. */
+
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f4f4;
+}
+
+:root {
+  --bg: #000;
+  --raise: #141414;
+  --line: #242424;
+  --ink: #f4f4f4;
+  --soft: #9b9b9b;
+  --mark: #8a8a8a;
+  --accent: #f4f4f4;
+  --gutter: clamp(20px, 3.4vw, 56px);
+  transition: --accent 1.2s ease;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html { background: var(--bg); scrollbar-color: #333 var(--bg); }
+body {
+  color: var(--ink);
+  font: 400 15px/1.45 Geist, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 { font-weight: 600; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 22px; }
+p { color: var(--soft); }
+ol, ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+.num { font-variant-numeric: tabular-nums; }
+.clip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
