@@ -48,7 +48,7 @@ export function resizeCharts() {
   drawRidges();
 }
 
-export function showStats(s, rangeName, animate) {
+export function showStats(s, animate) {
   if (s.empty) {
     return s.has_history ? showMessage("Nothing played in this range", "Pick a longer range above.")
       : showMessage("No plays saved yet", "Play something on Spotify. It shows up here a minute or two after the song ends.");
@@ -62,7 +62,7 @@ export function showStats(s, rangeName, animate) {
   };
   document.querySelectorAll("[data-needs]").forEach(e => { e.hidden = !has[e.dataset.needs]; });
 
-  overview(s, rangeName, animate);
+  overview(s, animate);
   recent(s.recent);
   setRecord(s, animate);
   if (has.hot) showOrbits(s.hot_songs, s.hot_artists, animate);
@@ -89,7 +89,7 @@ export function showStats(s, rangeName, animate) {
   ].filter(Boolean).join(" ");
 }
 
-function overview(s, rangeName, animate) {
+function overview(s, animate) {
   const t = s.totals, hours = t.ms / 36e5, days = s.span / s.record.rings.length, small = hours < 1;
   $("dates").textContent = `${longDate(s.from)} to ${longDate(s.to)}`;
   const set = (el, value, format) => { if (animate) countUp(el, value, format); else countNow(el, value, format); };
@@ -104,7 +104,7 @@ function overview(s, rangeName, animate) {
     set(dd, value, format);
     return h("div", {}, h("dt", {}, label), dd);
   }));
-  const p = t.previous_ms ? Math.round((t.ms / t.previous_ms - 1) * 100) : null, before = `the ${rangeName.replace("1 ", "")} before`;
+  const p = t.previous_ms ? Math.round((t.ms / t.previous_ms - 1) * 100) : null, before = t.previous_name;
   $("change").textContent = p == null ? "" : p ? `You listened ${Math.abs(p)}% ${p > 0 ? "more" : "less"} than ${before}.` : `You listened as much as ${before}.`;
 }
 

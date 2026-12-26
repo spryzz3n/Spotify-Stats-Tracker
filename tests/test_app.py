@@ -145,6 +145,27 @@ class Commands(Base):
         self.assertEqual(songs.song("login"), songs.DEFAULT["login"])
 
 
+class Months(unittest.TestCase):
+    def test_windows(self):
+        from datetime import date
+        from types import SimpleNamespace
+        from dashboard.stats import window
+        heard = [SimpleNamespace(day=date(2024, 1, 15).toordinal())]
+
+        def days(rng, today):
+            start, end, prev, name = window(heard, rng, today)
+            iso = lambda o: date.fromordinal(o).isoformat()
+            return iso(start), iso(end), prev and (iso(prev[0]), iso(prev[1])), name
+
+        self.assertEqual(days("m0", date(2026, 3, 31)),  # so far, against the same days of a shorter month
+                         ("2026-03-01", "2026-03-31", ("2026-02-01", "2026-02-28"), "the same days last month"))
+        self.assertEqual(days("m1", date(2027, 1, 1)),  # across the new year
+                         ("2026-12-01", "2026-12-31", ("2026-11-01", "2026-11-30"), "the month before"))
+        self.assertEqual(days("m6", date(2026, 3, 30))[:2], ("2025-09-01", "2025-09-30"))
+        heard[0].day = date(2026, 11, 10).toordinal()  # history starts mid-month
+        self.assertEqual(days("m1", date(2026, 12, 26))[:3], ("2026-11-10", "2026-11-30", None))
+
+
 class Website(Base):
     def setUp(self):
         super().setUp()

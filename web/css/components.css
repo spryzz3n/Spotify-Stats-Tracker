@@ -29,6 +29,25 @@
 .ranges button:hover { color: var(--ink); }
 .ranges button[aria-pressed=true] { background: var(--ink); color: #000; font-weight: 500; }
 
+/* "This month" with a menu of earlier months beside it */
+.month-pick { position: relative; display: flex; }
+.ranges .month-main { border-radius: 6px 0 0 6px; padding-right: 8px; }
+.ranges .month-open { border-radius: 0 6px 6px 0; padding: 7px 10px 7px 6px; }
+.month-open span { display: block; width: 7px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .2s, margin .2s; }
+.month-open[aria-expanded=true] span { transform: rotate(225deg); margin-top: 3px; }
+.month-pick.on .month-open { background: var(--ink); color: #000; box-shadow: inset 1px 0 #0003; }
+.month-menu {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 8; min-width: 200px; padding: 6px; list-style: none;
+  border-radius: 12px; background: #141414; box-shadow: inset 0 0 0 1px #333, 0 18px 40px #000;
+  animation: menu-in .16s ease-out;
+}
+.ranges .month-menu button { display: block; width: 100%; text-align: left; white-space: nowrap; border-radius: 7px; }
+.ranges .month-menu button:hover, .ranges .month-menu button:focus-visible { background: #262626; color: var(--ink); outline: none; }
+.ranges .month-menu button[aria-current=true] { color: var(--ink); font-weight: 500; }
+.month-menu button[aria-current=true]::after { content: ""; float: right; width: 6px; height: 6px; margin: 7px 0 0 16px; border-radius: 50%; background: var(--ink); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .month-menu { animation: none; } .month-open span { transition: none; } }
+
 /* the record */
 .disc { position: relative; overflow: hidden; aspect-ratio: 1; max-width: 680px; margin: 0 auto; }
 .disc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -110,4 +129,6 @@ th { color: var(--soft); }
   .period-head button:nth-of-type(1) { margin-left: -11px; }
   .ranges { flex-wrap: nowrap; gap: 0; }
   .ranges button { white-space: nowrap; padding: 7px 11px; }
+  .ranges .month-main { padding-right: 6px; }
+  .ranges .month-open { padding: 7px 9px 7px 4px; }
 }

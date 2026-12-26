@@ -91,9 +91,35 @@ def only_heard(rows):
     return [p for p in rows if p.ms >= MIN_MS or not p.export]
 
 
-def first_day_of(heard, rng, end):
-    days = RANGES[rng]
-    return max(heard[0].day, end - days + 1) if days else heard[0].day
+def month_start(today, back):
+    y, m = divmod(today.year * 12 + today.month - 1 - back, 12)
+    return date(y, m + 1, 1)
+
+
+def month_end(first):
+    return bucket_start(first + timedelta(days=32), "month") - timedelta(days=1)
+
+
+def window(heard, rng, today):
+    """The range as day ordinals: (start, end, the period to compare with or None, its name)."""
+    if rng.startswith("m"):  # a calendar month; m0 is this one, so far
+        back = int(rng[1:])
+        first = month_start(today, back)
+        last = min(today, month_end(first))
+        before = month_start(today, back + 1)
+        if back:
+            prev, name = (before, month_end(before)), "the month before"
+        else:  # a month that has just begun is compared with the same days of the last one
+            prev, name = (before, min(month_end(before), before + timedelta(days=last.day - 1))), "the same days last month"
+        start, end, prev = first.toordinal(), last.toordinal(), (prev[0].toordinal(), prev[1].toordinal())
+    else:
+        days, end = RANGES[rng], today.toordinal()
+        start = end - days + 1 if days else heard[0].day
+        prev = (start - days, start - 1) if days else None
+        name = {"6m": "the 6 months before", "1y": "the year before"}.get(rng)
+    if prev and heard[0].day > prev[0]:  # the history doesn't cover all of it
+        prev = None
+    return max(start, heard[0].day), end, prev, name
 
 
 def timeline_unit(span):
@@ -121,8 +147,7 @@ def compute_period(rows, rng, tz, art, day):
     heard = only_heard(rows)
     if not heard:
         return {"empty": True}
-    end = datetime.now(tz).date().toordinal()
-    start = first_day_of(heard, rng, end)
+    start, end, *_ = window(heard, rng, datetime.now(tz).date())
     if not start <= day.toordinal() + 31 <= end + 62:  # nowhere near the range
         return {"empty": True}
     unit = timeline_unit(end - start + 1)
@@ -180,14 +205,14 @@ def artist_detail(name, music, heard, periods, unit, cover, start, span):
 
 def compute(rows, rng, tz, art):
     today = datetime.now(tz).date()
-    end = today.toordinal()
     heard = only_heard(rows)
     if not heard:
         return {"empty": True}
     first_day = heard[0].day
-    start = first_day_of(heard, rng, end)
+    start, end, prev, prev_name = window(heard, rng, today)
+    last = date.fromordinal(end)
     span = end - start + 1
-    sel = [p for p in heard if p.day >= start]
+    sel = [p for p in heard if start <= p.day <= end]
     if not sel:
         return {"empty": True, "has_history": True}
     music = [p for p in sel if p.kind == "track"]
@@ -195,9 +220,7 @@ def compute(rows, rng, tz, art):
     cover = cover_finder(rows, art)
 
     # Compare with the period before, only if the history covers all of it.
-    previous = None
-    if RANGES[rng] and first_day <= start - RANGES[rng]:
-        previous = sum(p.ms for p in heard if start - RANGES[rng] <= p.day < start)
+    previous = sum(p.ms for p in heard if prev[0] <= p.day <= prev[1]) if prev else None
 
     first_heard = {}
     for p in heard:
@@ -219,7 +242,7 @@ def compute(rows, rng, tz, art):
     per = Counter()
     for p in sel:
         per[bucket_start(date.fromordinal(p.day), unit)] += p.ms
-    timeline = [{"d": b.isoformat(), "ms": per[b]} for b in buckets(date.fromordinal(start), today, unit)]
+    timeline = [{"d": b.isoformat(), "ms": per[b]} for b in buckets(date.fromordinal(start), last, unit)]
 
     week = [[0] * SLOTS for _ in range(7)]  # Monday to Sunday, every 15 minutes
     for p in sel:
@@ -233,7 +256,7 @@ def compute(rows, rng, tz, art):
     by = defaultdict(Counter)
     for p in liked:
         by[bucket_start(date.fromordinal(p.day), runit)][p.artist] += p.ms
-    periods = buckets(date.fromordinal(start), today, runit)
+    periods = buckets(date.fromordinal(start), last, runit)
     place = {b: {a: i + 1 for i, (a, _) in enumerate(by[b].most_common())} for b in periods}
     race = {"unit": runit, "periods": [b.isoformat() for b in periods],
             "artists": [{"name": k, "ranks": [place[b].get(k) for b in periods]} for k, *_ in five]}
@@ -241,15 +264,15 @@ def compute(rows, rng, tz, art):
     item = lambda p, **extra: song_item(p, cover, **extra)
     songs = top(liked, song_key, 10)
     albums = top([p for p in liked if p.album], lambda p: (p.album, p.artist), 6)
-    recent = sel[:-13:-1]
-    hot = [p for p in liked if p.day > end - RECENT_DAYS]
+    recent = heard[:-13:-1]  # these three are about now, whatever the range
+    hot = favourites([p for p in heard if p.kind == "track" and p.day > today.toordinal() - RECENT_DAYS])
 
     day_ms = Counter()
     for p in sel:
         day_ms[p.day] += p.ms
     big = max(day_ms, key=day_ms.get)
     best, best_end, _ = streaks(day_ms, end)
-    current = streaks({p.day for p in heard}, end)[2]
+    current = streaks({p.day for p in heard}, today.toordinal())[2]
     sess = (0, 0)
     s0 = prev = None
     for p in sel:
@@ -265,7 +288,7 @@ def compute(rows, rng, tz, art):
         records["repeat"] = {"name": p.name, "artist": p.artist, "n": n, "d": iso(d)}
 
     # Skips, shuffle and device are only in the export, not in the API.
-    ex = [p for p in rows if p.export and p.day >= start and p.kind == "track"]
+    ex = [p for p in rows if p.export and start <= p.day <= end and p.kind == "track"]
     habits = None
     if ex:
         known = [p for p in ex if p.skipped is not None]
@@ -276,7 +299,8 @@ def compute(rows, rng, tz, art):
     return {
         "from": iso(start), "to": iso(end), "span": span,
         "totals": {"ms": sum(p.ms for p in sel), "plays": len(sel), "artists": len({p.artist for p in music}),
-                   "songs": len({song_key(p) for p in music}), "active_days": len(day_ms), "previous_ms": previous},
+                   "songs": len({song_key(p) for p in music}), "active_days": len(day_ms),
+                   "previous_ms": previous, "previous_name": prev_name},
         "record": {"rings": [[round(v / 60000, 1) for v in r] for r in record], "days": ring_days},
         "timeline": {"unit": unit, "items": timeline}, "week": week, "race": race,
         "artists": [{"name": k, "plays": c, "ms": m, "uri": p.uri, "art": cover(p)} for k, c, m, p in five + more],

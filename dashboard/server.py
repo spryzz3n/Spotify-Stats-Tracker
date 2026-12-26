@@ -12,7 +12,7 @@ from tracker import settings
 from tracker import spotify_tracker as tracker
 
 from .auth import COOKIE, SESSION_S, door, visitor
-from .config import RANGES, WEB_DIR
+from .config import RANGE_IDS, WEB_DIR
 from .songs import DEFAULT, SOUNDS, player, song
 from .stats import Stats
 
@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
                 out = {**self.source.now(), "version": self.source.version(), "login": door.locked}
                 self.reply(json.dumps(out).encode())
             elif url.path in ("/api/stats", "/api/period"):
-                rng = q.get("range") if q.get("range") in RANGES else "4w"
+                rng = q.get("range") if q.get("range") in RANGE_IDS else "m0"
                 off = q.get("offset", "0")
                 off = int(off) if off.lstrip("-").isdigit() else 0
                 who = (rng, q.get("tz", "")[:64], off)
